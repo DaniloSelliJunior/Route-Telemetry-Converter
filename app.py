@@ -23,6 +23,7 @@ import flet as ft
 
 import csv_export
 import kpi
+import kpi_labels
 import pipeline
 import report
 import report_data
@@ -322,10 +323,11 @@ def initial_state() -> dict:
 
 def main(page: ft.Page):
     page.title = "Route Telemetry Converter"
-    page.window_width = 820
-    page.window_height = 880
-    page.window_min_width = 680
-    page.window_min_height = 720
+    # Flet >= 0.23: as propriedades da janela ficam em page.window (window_width etc. são ignoradas)
+    page.window.width = 820
+    page.window.height = 880
+    page.window.min_width = 680
+    page.window.min_height = 720
     page.padding = ft.padding.symmetric(horizontal=28, vertical=22)
     page.scroll = ft.ScrollMode.AUTO
     state = initial_state()
@@ -966,16 +968,29 @@ def build(page: ft.Page, state: dict, rebuild):
         rows = kpi_table_rows(sessions, state["kpis_b"], kpi_segment.value)
         cmp = state["kpis_b"] is not None
         heads = ["KPI", "A" if cmp else "Valor", "Unidade"] + (["B", "Δ (B − A)", "Δ %"] if cmp else [])
-        kpi_table.controls = [ft.DataTable(
-            heading_row_height=34, data_row_min_height=28, data_row_max_height=32,
-            column_spacing=18,
+        table_rows = []
+        for group, items in kpi_labels.group_rows(rows):
+            # linha de título do grupo (mesma tabela: as colunas ficam alinhadas entre grupos)
+            table_rows.append(ft.DataRow(
+                color=THEME["surface2"],
+                cells=[ft.DataCell(ft.Text(group, size=13, weight=ft.FontWeight.W_700,
+                                           color=THEME["accent_text"]))]
+                + [ft.DataCell(ft.Text("")) for _ in heads[1:]]))
+            for r in items:
+                table_rows.append(ft.DataRow(cells=[
+                    ft.DataCell(ft.Text(c, selectable=True,
+                                        weight=ft.FontWeight.W_600 if i == 1 else None))
+                    for i, c in enumerate(r)]))
+        kpi_table.controls = [ft.Row(controls=[ft.DataTable(
+            expand=True,
+            heading_row_height=36, data_row_min_height=30, data_row_max_height=34,
+            column_spacing=18, divider_thickness=0.5,
             heading_text_style=ft.TextStyle(color=THEME["muted"], size=12,
                                             weight=ft.FontWeight.W_600),
-            data_text_style=ft.TextStyle(color=THEME["text"], size=12),
+            data_text_style=ft.TextStyle(color=THEME["text"], size=13),
             columns=[ft.DataColumn(ft.Text(h), numeric=i not in (0, 2))
                      for i, h in enumerate(heads)],
-            rows=[ft.DataRow(cells=[ft.DataCell(ft.Text(c, selectable=True)) for c in r])
-                  for r in rows])]
+            rows=table_rows)])]
         avisos = res.avisos + (state["kpis_b"][0][1].avisos if cmp else [])
         kpi_warn.controls = [ft.Text(f"•  {a}", size=11, color=THEME["warn"], selectable=True)
                              for a in avisos[:40]]
