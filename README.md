@@ -363,19 +363,6 @@ Both color palettes (dark and light) live in `theme.py`; keep the role names and
 
 </details>
 
-## Known limitations
-
-- **No GPS, steering angle, wheel speeds or suspension travel in the log.** Automatic lap detection, GPS sectors, track maps, tyre slip and roll gradient are therefore not possible; lap and sector KPIs depend on GPS and sensors the current log does not have. Laps and stretches can only be analysed through manual marker files.
-- **KPI thresholds are provisional:** there are no real logs to calibrate them yet. They are configurable (settings tab or a JSON file).
-- **IMU:** the unit (g or m/s²) and the mounting axes are not confirmed. The quality report only *suggests* the unit; values are never converted, and g KPIs are reported in the IMU's own unit. The longitudinal/lateral/yaw channels default to `Acel_X` / `Acel_Y` / `Gyro_Z` and are configurable.
-- **Brake balance** comes from hydraulic pressure, not braking force, so it is indicative. It is `NaN` when not braking; check how MoTeC i2 displays those stretches.
-- **Speed** comes from the ECU (probably a driven wheel), so wheelspin inflates launch distances. The launch start is the last sample below the rest threshold, which slightly underestimates launch times.
-- **Corrupted data:** after a resynchronisation, the packet right before the corrupted stretch is discarded as well. `NaN`/`inf` from sensors are counted and reported but not removed.
-- **Segmented logs** (timestamp reset or long pause) are exported as separate files; the KPI table in the GUI and the report charts show the first segment.
-- **Resampled grid** (`.ld`, unified CSV, KPIs): each group repeats its first/last value outside its own time range. MoTeC channel frequencies are integers, and channels are stored with 0 displayed decimal places (full `float32` values are saved; i2 may round what it shows).
-- **Sample-rate check:** timestamps have 1 ms resolution, so the median interval is coarse at 200 Hz; the mean rate (excluding gaps) is reported too.
-- **Charts:** the pinned Flet version (0.25–0.27) has no scatter chart, so the g-g and oil-pressure charts are matplotlib images and need `requirements-report.txt`.
-
 ## Roadmap
 
 - [ ] **PostgreSQL (Supabase) integration** for sessions and KPIs (in development), queried by an AI agent.
@@ -383,7 +370,7 @@ Both color palettes (dark and light) live in `theme.py`; keep the role names and
 - [ ] **Signal processing & filtering:** low-pass filters and noise reduction before export.
 - [ ] **Derived channels in the CSV export.**
 - [ ] **Command-line interface** on top of `pipeline.py` (batch conversion is already available as a function and in the GUI).
-- [ ] **Lap, sector and slip analysis** once GPS / wheel-speed / steering sensors are added to the car.
+- [ ] **New car's sensor set:** update the packets, channels and KPIs once the team defines the sensors.
 
 ## Tech stack
 
